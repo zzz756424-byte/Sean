@@ -5,7 +5,7 @@
   "destination": "ICN",
   "depart": "2027-03-20",
   "ret": "2027-03-26",
-  "checked_at": "2026-11-30T11:01:17+08:00",
+  "checked_at": "2026-11-30T22:54:49+08:00",
   "serpapi_cache": {
    "checked_at": "2026-11-30T11:01:17+08:00",
    "search_settings": [
@@ -540,7 +540,8 @@
     ]
    ]
   },
-  "alert_below": 9493
+  "alert_below": 9493,
+  "error": "GoogleError: Google 回傳錯誤，嘗試 2 次仍失敗: no flights found; received error"
  },
  "RMQ-ICN|2027-03-20|2027-03-27|~0stop": {
   "serpapi_cache": {
@@ -810,7 +811,7 @@
   "destination": "ICN",
   "depart": "2027-03-20",
   "ret": "2027-03-27",
-  "checked_at": "2026-11-30T11:01:17+08:00",
+  "checked_at": "2026-11-30T22:54:49+08:00",
   "status": "ok",
   "fare": 9730,
   "bag_add": 2000,
@@ -1083,7 +1084,8 @@
     ]
    ]
   },
-  "alert_below": 9493
+  "alert_below": 9493,
+  "error": "GoogleError: Google 回傳錯誤，嘗試 2 次仍失敗: no flights found; received error"
  },
  "RMQ-ICN|2027-03-21|2027-03-27|~0stop": {
   "serpapi_cache": {
@@ -1353,7 +1355,7 @@
   "destination": "ICN",
   "depart": "2027-03-21",
   "ret": "2027-03-27",
-  "checked_at": "2026-11-30T11:01:17+08:00",
+  "checked_at": "2026-11-30T22:54:49+08:00",
   "status": "ok",
   "fare": 9730,
   "bag_add": 2000,
@@ -1626,6 +1628,7 @@
     ]
    ]
   },
-  "alert_below": 9493
+  "alert_below": 9493,
+  "error": "GoogleError: Google 回傳錯誤，嘗試 2 次仍失敗: no flights found; received error"
  }
 }
