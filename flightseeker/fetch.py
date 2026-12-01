@@ -398,24 +398,7 @@ def serpapi_round_trip_quote(combo: Combo, route: Route, settings: Settings, url
     return best
 
 
-def google_fetcher(combo: Combo, route: Route, settings: Settings) -> Quote:
-    from fast_flights import FlightQuery, get_flights
-
-    filters = {"max_stops": route.max_stops, "airlines": route.airlines or None}
-    outbound_leg = FlightQuery(date=combo.depart.isoformat(), from_airport=combo.origin,
-                               to_airport=combo.destination, **filters)
-    return_leg = FlightQuery(date=combo.ret.isoformat(), from_airport=combo.destination,
-                             to_airport=combo.origin, **filters)
-    query = google_query([outbound_leg, return_leg], "round-trip", settings.adults, settings.currency)
-    url = query.url().replace("&hl=en", "&hl=zh-TW")
-    try:
-        results = google_results(query)
-    except GoogleError as exc:
-        try:
-            return serpapi_round_trip_quote(combo, route, settings, url)
-        except SerpApiError as fallback_error:
-            raise GoogleError(f"{exc}；SerpApi 備援：{fallback_error}") from None
-
+def _google_quotes(results, route: Route, settings: Settings, url: str) -> tuple[Quote | None, Quote | None]:
     # Google 的航空公司篩選會混入共掛班機（例如限定華航卻出現大韓），再用名稱過濾一次
     meta = getattr(results, "metadata", None)
     allowed = {a.name for a in (meta.airlines if meta else []) if a.code in route.airlines}
@@ -446,9 +429,46 @@ def google_fetcher(combo: Combo, route: Route, settings: Settings) -> Quote:
         if quote.stops == 0 and (best_direct is None or quote.total < best_direct.total):
             best_direct = quote
 
-    if best is None:
-        raise NoFlights("no priced flights in result")
-    best.options = count
+    if best is not None:
+        best.options = count
+    return best, best_direct
+
+
+def google_fetcher(combo: Combo, route: Route, settings: Settings, *, min_options: int = 0) -> Quote:
+    from fast_flights import FlightQuery, get_flights
+
+    filters = {"max_stops": route.max_stops, "airlines": route.airlines or None}
+    outbound_leg = FlightQuery(date=combo.depart.isoformat(), from_airport=combo.origin,
+                               to_airport=combo.destination, **filters)
+    return_leg = FlightQuery(date=combo.ret.isoformat(), from_airport=combo.destination,
+                             to_airport=combo.origin, **filters)
+    query = google_query([outbound_leg, return_leg], "round-trip", settings.adults, settings.currency)
+    url = query.url().replace("&hl=en", "&hl=zh-TW")
+    # 有歷史基準時，額外重查兩輪；只對達到基準的結果查回程單程參考。
+    attempts = 3 if min_options else 1
+    for attempt in range(1, attempts + 1):
+        try:
+            best, best_direct = _google_quotes(google_results(query), route, settings, url)
+        except (GoogleError, EmptyResult) as exc:
+            if not min_options and isinstance(exc, EmptyResult):
+                raise
+            reason = str(exc)
+        else:
+            if best is not None and best.options >= min_options:
+                break
+            if not min_options:
+                raise NoFlights("no priced flights in result")
+            count = best.options if best else 0
+            reason = f"Google 航班選項 {count} 筆，低於歷史最多 {min_options} 筆"
+        print(f"  {combo.key}｜Google 第 {attempt}/{attempts} 輪：{reason}")
+        if attempt < attempts:
+            time.sleep(2 * attempt)
+    else:
+        try:
+            return serpapi_round_trip_quote(combo, route, settings, url)
+        except SerpApiError as exc:
+            raise GoogleError(f"{reason}；SerpApi 備援：{exc}") from None
+
     # 回程單程查詢僅用於顯示，查詢失敗時保留來回報價。
     try:
         return_query = google_query([return_leg], "one-way", settings.adults, settings.currency)

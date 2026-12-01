@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from flightseeker.combos import Combo
 from flightseeker.config import Route, Settings
-from flightseeker.fetch import GoogleError, google_fetcher, serpapi_price_insights
+from flightseeker.fetch import EmptyResult, GoogleError, Quote, SerpApiError, google_fetcher, serpapi_price_insights
 
 
 class SerpApiTests(unittest.TestCase):
@@ -58,6 +58,37 @@ class SerpApiTests(unittest.TestCase):
         self.assertEqual(params["departure_token"], ["out-token"])
         self.assertEqual(params["stops"], ["1"])
         self.assertEqual(params["adults"], ["2"])
+
+    @patch("flightseeker.fetch.time.sleep")
+    @patch("flightseeker.fetch.serpapi_round_trip_quote")
+    @patch("flightseeker.fetch.google_results")
+    @patch("flightseeker.fetch.google_query", return_value=SimpleNamespace(url=lambda: "https://example.test"))
+    def test_google_count_retries_before_using_serpapi(self, query, results, fallback, sleep):
+        departure = SimpleNamespace(date=(2027, 2, 20), time=(9, 0))
+        arrival = SimpleNamespace(date=(2027, 2, 20), time=(13, 0))
+        flight = SimpleNamespace(price=9000, airlines=["China Airlines"], flights=[
+            SimpleNamespace(departure=departure, arrival=arrival, duration=240),
+        ])
+        fake_flights = SimpleNamespace(FlightQuery=SimpleNamespace, get_flights=lambda _: [flight])
+        with patch.dict(sys.modules, {"fast_flights": fake_flights}):
+            results.side_effect = [[flight], [flight, flight]]
+            quote = google_fetcher(self.combo, self.route, Settings(), min_options=2)
+            self.assertEqual(quote.options, 2)
+            fallback.assert_not_called()
+            sleep.assert_called_once_with(2)
+
+            results.reset_mock()
+            results.side_effect = [[flight], EmptyResult("empty response"), []]
+            fallback.return_value = Quote(8000, 0, ["China Airlines"], 0, "09:00→13:00", 240,
+                                          "https://example.test", source="SerpApi")
+            self.assertIs(google_fetcher(self.combo, self.route, Settings(), min_options=2), fallback.return_value)
+            self.assertEqual(results.call_count, 3)
+            fallback.assert_called_once()
+
+            results.side_effect = [[flight], [], [flight]]
+            fallback.side_effect = SerpApiError("HTTP 429")
+            with self.assertRaisesRegex(GoogleError, "低於歷史最多 2 筆.*HTTP 429"):
+                google_fetcher(self.combo, self.route, Settings(), min_options=2)
 
     @patch.dict("os.environ", {"SERPAPI_API_KEY": ""})
     @patch("flightseeker.fetch.urlopen")

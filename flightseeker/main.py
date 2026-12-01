@@ -29,6 +29,18 @@ class SuspectedBlock(Exception):
 def fetch_checked(fetcher: Fetcher, combo: Combo, route: Route, settings, entry: dict):
     """空結果時，若這組上次還有價格，先當成錯誤（保留舊價格）；連續兩次空結果才算查無航班。"""
     try:
+        if fetcher is google_fetcher:
+            # 航線、日期、航空公司和轉機限制已包含在 combo.key。
+            profile = [settings.currency, settings.adults, list(route.outbound_arrival_hours),
+                       list(route.return_arrival_hours)]
+            baseline = entry.get("max_google_options", 0) if entry.get("google_options_profile") == profile else 0
+            quote = google_fetcher(combo, route, settings, min_options=baseline)
+            if quote.source == "Google Flights":
+                entry["max_google_options"] = max(baseline, quote.options)
+                entry["google_options_profile"] = profile
+                print(f"  {combo.key}｜Google 航班選項 {quote.options} 筆，"
+                      f"歷史最多 {entry['max_google_options']} 筆")
+            return quote
         return fetcher(combo, route, settings)
     except EmptyResult as exc:
         if entry.get("status") == "ok" and not entry.get("suspect_none"):
