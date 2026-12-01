@@ -4,6 +4,8 @@ on:
   schedule:
     - cron: "10 8,12,16,20 * * *"
       timezone: "Asia/Taipei"
+    - cron: "40 8,12,16,20 * * *"
+      timezone: "Asia/Taipei"
   workflow_dispatch:
     inputs:
       test_force_deals:
@@ -16,6 +18,7 @@ on:
         default: ""
 
 permissions:
+  actions: read
   contents: write
   issues: write
 
@@ -32,16 +35,28 @@ jobs:
         with:
           fetch-depth: 0  # 需要完整 git 紀錄，才查得到 routes.yaml 的修改時間（搜尋條件版本）
 
+      - name: Check whether this slot already searched
+        id: slot
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FLIGHTSEEKER_CRON: ${{ github.event.schedule }}
+        run: |
+          python3 .github/scripts/flightseeker_schedule.py
+
       - uses: actions/setup-python@v6
+        if: steps.slot.outputs.skip != 'true'
         with:
           python-version: "3.12"
           cache: pip
 
       - name: Install
+        if: steps.slot.outputs.skip != 'true'
         run: pip install -r requirements.txt
 
       - name: Search flights
         id: search
+        if: steps.slot.outputs.skip != 'true'
         env:
           QUERY_LIMIT: ${{ inputs.limit }}
           TEST_FORCE_DEALS: ${{ inputs.test_force_deals }}
