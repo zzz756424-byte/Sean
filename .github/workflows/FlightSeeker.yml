@@ -2,7 +2,7 @@ name: FlightSeeker
 
 on:
   schedule:
-    - cron: "0 8,12,16,20 * * *"
+    - cron: "10 8,12,16,20 * * *"
       timezone: "Asia/Taipei"
   workflow_dispatch:
     inputs:
