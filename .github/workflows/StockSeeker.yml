@@ -1,0 +1,43 @@
+name: StockSeeker
+
+on:
+  schedule:
+    - cron: "30 8 * * *"
+      timezone: "Asia/Taipei"
+  workflow_dispatch:
+    inputs:
+      send_line:
+        description: "產生摘要後傳送 LINE"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stockseeker
+  cancel-in-progress: false
+
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Build stock summary
+        id: summary
+        env:
+          STOCK_SYMBOLS: ${{ vars.STOCK_SYMBOLS || '0050' }}
+          LINE_ALERTS_FILE: ${{ runner.temp }}/stock-summary.txt
+        run: python -m flightseeker.stocks
+      - name: Send stock summary to LINE
+        if: steps.summary.outputs.report_date != '' && (github.event_name == 'schedule' || inputs.send_line)
+        env:
+          LINE_ALERTS_FILE: ${{ runner.temp }}/stock-summary.txt
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+          LINE_RETRY_SCOPE: ${{ github.repository }}/stocks/${{ steps.summary.outputs.report_date }}
+        run: python -m flightseeker.line_push

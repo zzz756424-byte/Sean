@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+from uuid import NAMESPACE_URL, uuid5
 
 path = Path(os.environ["LINE_ALERTS_FILE"])
 if os.environ.get("LINE_TEST") == "true":
@@ -27,16 +28,23 @@ if len(message.encode("utf-16-le")) > 10000:
     alerts = alerts.encode("utf-16-le")[:budget].decode("utf-16-le", errors="ignore")
     message = alerts + suffix
 payload = {"to": user_id, "messages": [{"type": "text", "text": message}]}
+headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+retry_scope = os.environ.get("LINE_RETRY_SCOPE", "").strip()
+if retry_scope:
+    headers["X-Line-Retry-Key"] = str(uuid5(NAMESPACE_URL, f"{retry_scope}/{user_id}"))
 request = Request(
     "https://api.line.me/v2/bot/message/push",
     data=json.dumps(payload).encode("utf-8"),
-    headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+    headers=headers,
     method="POST",
 )
 try:
     with urlopen(request, timeout=30) as response:
         print(f"LINE API 已接受推播（HTTP {response.status}）")
 except HTTPError as exc:
+    if retry_scope and exc.code == 409 and exc.headers.get("x-line-accepted-request-id"):
+        print("LINE 已接受相同推播，略過重送")
+        raise SystemExit(0) from None
     hints = {
         400: "檢查 User ID 是否來自同一個 LINE Provider",
         401: "檢查 Channel access token 是否有效",
