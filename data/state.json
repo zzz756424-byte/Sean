@@ -5,7 +5,7 @@
   "destination": "ICN",
   "depart": "2027-03-20",
   "ret": "2027-03-26",
-  "checked_at": "2026-12-01T09:09:21+08:00",
+  "checked_at": "2026-12-01T09:51:19+08:00",
   "serpapi_cache": {
    "checked_at": "2026-11-30T11:01:17+08:00",
    "search_settings": [
@@ -540,7 +540,20 @@
     ]
    ]
   },
-  "alert_below": 9493
+  "alert_below": 9493,
+  "max_google_options": 1,
+  "google_options_profile": [
+   "TWD",
+   1,
+   [
+    8,
+    17
+   ],
+   [
+    15,
+    22
+   ]
+  ]
  },
  "RMQ-ICN|2027-03-20|2027-03-27|~0stop": {
   "serpapi_cache": {
@@ -810,11 +823,11 @@
   "destination": "ICN",
   "depart": "2027-03-20",
   "ret": "2027-03-27",
-  "checked_at": "2026-12-01T09:09:21+08:00",
+  "checked_at": "2026-12-01T09:51:19+08:00",
   "status": "ok",
-  "fare": 9730,
+  "fare": 9737,
   "bag_add": 2000,
-  "total": 11730,
+  "total": 11737,
   "airlines": [
    "Jin Air"
   ],
@@ -823,7 +836,7 @@
   "duration_min": 160,
   "url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDMtMjAoAGoFEgNSTVFyBRIDSUNOGhwSCjIwMjctMDMtMjcoAGoFEgNJQ05yBRIDUk1RQgEBSAGIAQGYAQE=&hl=zh-TW&curr=TWD",
   "options": 1,
-  "direct_total": 11730,
+  "direct_total": 11737,
   "direct_airlines": [
    "Jin Air"
   ],
@@ -1084,7 +1097,19 @@
    ]
   },
   "alert_below": 9493,
-  "error": "AttributeError: 'NoneType' object has no attribute 'text'"
+  "max_google_options": 1,
+  "google_options_profile": [
+   "TWD",
+   1,
+   [
+    8,
+    17
+   ],
+   [
+    15,
+    22
+   ]
+  ]
  },
  "RMQ-ICN|2027-03-21|2027-03-27|~0stop": {
   "serpapi_cache": {
@@ -1354,11 +1379,11 @@
   "destination": "ICN",
   "depart": "2027-03-21",
   "ret": "2027-03-27",
-  "checked_at": "2026-12-01T09:09:21+08:00",
+  "checked_at": "2026-12-01T09:51:19+08:00",
   "status": "ok",
-  "fare": 9730,
+  "fare": 9737,
   "bag_add": 2000,
-  "total": 11730,
+  "total": 11737,
   "airlines": [
    "Jin Air"
   ],
@@ -1367,7 +1392,7 @@
   "duration_min": 160,
   "url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDMtMjEoAGoFEgNSTVFyBRIDSUNOGhwSCjIwMjctMDMtMjcoAGoFEgNJQ05yBRIDUk1RQgEBSAGIAQGYAQE=&hl=zh-TW&curr=TWD",
   "options": 1,
-  "direct_total": 11730,
+  "direct_total": 11737,
   "direct_airlines": [
    "Jin Air"
   ],
@@ -1628,6 +1653,18 @@
    ]
   },
   "alert_below": 9493,
-  "error": "AttributeError: 'NoneType' object has no attribute 'text'"
+  "max_google_options": 1,
+  "google_options_profile": [
+   "TWD",
+   1,
+   [
+    8,
+    17
+   ],
+   [
+    15,
+    22
+   ]
+  ]
  }
 }
