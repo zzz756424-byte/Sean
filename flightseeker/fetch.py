@@ -40,6 +40,7 @@ class Quote:
     price_comparison: str = "未提供"
     price_insights: dict = field(default_factory=dict)
     return_reference: str | None = None
+    source: str = "Google Flights"
 
     @property
     def total(self) -> int:
@@ -56,6 +57,10 @@ class EmptyResult(NoFlights):
 
 class GoogleError(Exception):
     """Google 回傳錯誤頁（ErrorResponse，例如 code 13），重試後仍失敗。不是查無航班。"""
+
+
+class SerpApiError(Exception):
+    """備援未能確認符合條件的來回報價。"""
 
 
 Fetcher = Callable[[Combo, Route, Settings], Quote]
@@ -286,6 +291,113 @@ def google_results(query, *, on_retry=None):
             time.sleep(3)
 
 
+def _serpapi_flight_options(params, context):
+    try:
+        with urlopen("https://serpapi.com/search.json?" + urlencode(params),
+                     timeout=30, context=context) as response:
+            data = json.load(response)
+    except HTTPError as exc:
+        raise SerpApiError(f"HTTP {exc.code}") from None
+    except URLError as exc:
+        raise SerpApiError(_connection_error(exc.reason)) from None
+    except (OSError, ValueError) as exc:
+        raise SerpApiError(f"連線或回應異常（{type(exc).__name__}）") from None
+    if not isinstance(data, dict) or data.get("error"):
+        raise SerpApiError("服務回傳錯誤")
+    options = []
+    for key in ("best_flights", "other_flights"):
+        rows = data.get(key, [])
+        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+            raise SerpApiError("航班資料格式異常")
+        options.extend(rows)
+    return options
+
+
+def _serpapi_leg(option, origin, destination, date, arrival_hours, route):
+    segments = option.get("flights")
+    if not isinstance(segments, list) or not segments:
+        return None
+    stops = len(segments) - 1
+    if route.max_stops is not None and stops > route.max_stops:
+        return None
+    try:
+        first, last = segments[0]["departure_airport"], segments[-1]["arrival_airport"]
+        depart, arrive = (dt.datetime.fromisoformat(airport["time"]) for airport in (first, last))
+        airlines = [segment["airline"].strip() for segment in segments]
+        if route.airlines and any(segment["flight_number"].split()[0] not in route.airlines
+                                  for segment in segments):
+            return None
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError):
+        return None
+    if (first.get("id") != origin or last.get("id") != destination or depart.date() != date
+            or not all(airlines) or not _within_arrival_hours((arrive.hour, arrive.minute), arrival_hours)):
+        return None
+    shift = (arrive.date() - depart.date()).days
+    suffix = f"+{shift}" if shift > 0 else ""
+    return airlines, stops, f"{depart:%H:%M}→{arrive:%H:%M}{suffix}"
+
+
+def serpapi_round_trip_quote(combo: Combo, route: Route, settings: Settings, url: str) -> Quote:
+    api_key = os.environ.get("SERPAPI_API_KEY", "").strip()
+    if not api_key:
+        raise SerpApiError("未設定 SERPAPI_API_KEY")
+    try:
+        context = _serpapi_ssl_context()
+    except (ImportError, OSError, ValueError):
+        raise SerpApiError("無法初始化 SerpApi 憑證") from None
+    params = dict(engine="google_flights", api_key=api_key, type=1, travel_class=1,
+                  departure_id=combo.origin, arrival_id=combo.destination,
+                  outbound_date=combo.depart.isoformat(), return_date=combo.ret.isoformat(),
+                  adults=settings.adults, currency=settings.currency, hl="en", gl="tw",
+                  sort_by=2)
+    if route.max_stops in (0, 1, 2):
+        params["stops"] = route.max_stops + 1
+    if route.airlines:
+        params["include_airlines"] = ",".join(route.airlines)
+
+    quotes: list[Quote] = []
+    seen = set()
+    # 每組日期最多查三個去程選項的配對回程，控制備援額度。
+    for option in _serpapi_flight_options(params, context):
+        token = option.get("departure_token")
+        outbound = _serpapi_leg(option, combo.origin, combo.destination, combo.depart,
+                                route.outbound_arrival_hours, route)
+        if not outbound or not isinstance(token, str) or not token or token in seen:
+            continue
+        if len(seen) >= 3:
+            break
+        seen.add(token)
+        try:
+            offers = _serpapi_flight_options(dict(params, departure_token=token), context)
+        except SerpApiError:
+            if not quotes:
+                raise
+            # 後續補查失敗時，保留已確認的來回報價。
+            break
+        for offer in offers:
+            inbound = _serpapi_leg(offer, combo.destination, combo.origin, combo.ret,
+                                   route.return_arrival_hours, route)
+            price = offer.get("price")
+            if not inbound or type(price) is not int or price <= 0:
+                continue
+            airlines = list(dict.fromkeys(outbound[0] + inbound[0]))
+            duration = option.get("total_duration")
+            quotes.append(Quote(price, bag_add_for(airlines, route, settings), airlines,
+                                outbound[1], outbound[2], duration if type(duration) is int else 0,
+                                url, return_reference=inbound[2], source="SerpApi",
+                                price_comparison="SerpApi 備援報價"))
+    if not quotes:
+        raise SerpApiError("未取得符合條件的來回報價")
+    best = min(quotes, key=lambda quote: quote.total)
+    best.options = len(quotes)
+    direct = min((quote for quote in quotes if quote.stops == 0), key=lambda quote: quote.total, default=None)
+    if direct is not None:
+        best.direct_total = direct.total
+        best.direct_airlines = direct.airlines
+        best.direct_outbound = direct.outbound
+    return best
+
+
 def google_fetcher(combo: Combo, route: Route, settings: Settings) -> Quote:
     from fast_flights import FlightQuery, get_flights
 
@@ -296,7 +408,13 @@ def google_fetcher(combo: Combo, route: Route, settings: Settings) -> Quote:
                              to_airport=combo.origin, **filters)
     query = google_query([outbound_leg, return_leg], "round-trip", settings.adults, settings.currency)
     url = query.url().replace("&hl=en", "&hl=zh-TW")
-    results = google_results(query)
+    try:
+        results = google_results(query)
+    except GoogleError as exc:
+        try:
+            return serpapi_round_trip_quote(combo, route, settings, url)
+        except SerpApiError as fallback_error:
+            raise GoogleError(f"{exc}；SerpApi 備援：{fallback_error}") from None
 
     # Google 的航空公司篩選會混入共掛班機（例如限定華航卻出現大韓），再用名稱過濾一次
     meta = getattr(results, "metadata", None)

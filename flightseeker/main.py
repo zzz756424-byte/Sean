@@ -117,7 +117,7 @@ def run(root: Path, fetcher: Fetcher = google_fetcher, limit: int | None = None,
     def fetch_quote(combo, entry):
         route = routes[combo.route]
         quote = fetch_checked(fetcher, combo, route, settings, entry)
-        if fetcher is google_fetcher:
+        if fetcher is google_fetcher and quote.source == "Google Flights":
             quote.price_comparison, quote.price_insights = cached_price_insights(
                 combo, route, settings, entry, now)
         return quote

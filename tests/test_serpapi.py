@@ -3,14 +3,16 @@ import io
 import json
 import socket
 import ssl
+import sys
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlsplit
 
 from flightseeker.combos import Combo
 from flightseeker.config import Route, Settings
-from flightseeker.fetch import serpapi_price_insights
+from flightseeker.fetch import GoogleError, google_fetcher, serpapi_price_insights
 
 
 class SerpApiTests(unittest.TestCase):
@@ -21,6 +23,41 @@ class SerpApiTests(unittest.TestCase):
         self.combo = Combo("test", "TPE", "NRT", dt.date(2027, 2, 20), dt.date(2027, 2, 25))
         self.route = Route("test", ["TPE"], ["NRT"], self.combo.depart, self.combo.ret,
                            [6], max_stops=0, airlines=["CI", "BR"])
+
+    @patch.dict("os.environ", {"SERPAPI_API_KEY": "test-secret"})
+    @patch("flightseeker.fetch.urlopen")
+    @patch("flightseeker.fetch.google_results", side_effect=GoogleError("Google unavailable"))
+    @patch("flightseeker.fetch.google_query", return_value=SimpleNamespace(url=lambda: "https://example.test"))
+    def test_google_error_uses_matching_serpapi_round_trip(self, query, results, request):
+        self.route.return_arrival_hours = (12, 22)
+        self.route.bag_estimate = 1000
+
+        def segment(origin, destination, depart, arrive, code="CI"):
+            return {"departure_airport": {"id": origin, "time": depart},
+                    "arrival_airport": {"id": destination, "time": arrive},
+                    "airline": "China Airlines", "flight_number": f"{code} 100"}
+
+        outbound = segment("TPE", "NRT", "2027-02-20 11:00", "2027-02-20 15:00")
+        too_early = segment("NRT", "TPE", "2027-02-25 08:00", "2027-02-25 11:00")
+        wrong_airline = segment("NRT", "TPE", "2027-02-25 12:00", "2027-02-25 15:00", "XX")
+        inbound = segment("NRT", "TPE", "2027-02-25 15:00", "2027-02-25 18:00")
+        request.side_effect = [
+            io.StringIO(json.dumps({"best_flights": [{"flights": [outbound], "price": 8000,
+                                                        "departure_token": "out-token"}]})),
+            io.StringIO(json.dumps({"other_flights": [{"flights": [too_early], "price": 7000},
+                                                        {"flights": [wrong_airline], "price": 7500},
+                                                        {"flights": [inbound], "price": 9000}]})),
+        ]
+        fake_flights = SimpleNamespace(FlightQuery=SimpleNamespace, get_flights=None)
+        with patch.dict(sys.modules, {"fast_flights": fake_flights}):
+            quote = google_fetcher(self.combo, self.route, Settings(adults=2, budget_airlines=["China Airlines"]))
+        self.assertEqual((quote.source, quote.fare, quote.total), ("SerpApi", 9000, 11000))
+        self.assertEqual(quote.return_reference, "15:00→18:00")
+        self.assertEqual(quote.options, 1)
+        params = parse_qs(urlsplit(request.call_args.args[0]).query)
+        self.assertEqual(params["departure_token"], ["out-token"])
+        self.assertEqual(params["stops"], ["1"])
+        self.assertEqual(params["adults"], ["2"])
 
     @patch.dict("os.environ", {"SERPAPI_API_KEY": ""})
     @patch("flightseeker.fetch.urlopen")
