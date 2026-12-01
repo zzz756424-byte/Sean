@@ -5,7 +5,7 @@
   "destination": "ICN",
   "depart": "2027-03-20",
   "ret": "2027-03-26",
-  "checked_at": "2026-12-01T09:51:19+08:00",
+  "checked_at": "2026-12-02T06:32:45+08:00",
   "serpapi_cache": {
    "checked_at": "2026-11-30T11:01:17+08:00",
    "search_settings": [
@@ -269,9 +269,9 @@
    }
   },
   "status": "ok",
-  "fare": 9737,
+  "fare": 9732,
   "bag_add": 2000,
-  "total": 11737,
+  "total": 11732,
   "airlines": [
    "Jin Air"
   ],
@@ -280,7 +280,7 @@
   "duration_min": 160,
   "url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDMtMjAoAGoFEgNSTVFyBRIDSUNOGhwSCjIwMjctMDMtMjYoAGoFEgNJQ05yBRIDUk1RQgEBSAGIAQGYAQE=&hl=zh-TW&curr=TWD",
   "options": 1,
-  "direct_total": 11737,
+  "direct_total": 11732,
   "direct_airlines": [
    "Jin Air"
   ],
@@ -823,11 +823,11 @@
   "destination": "ICN",
   "depart": "2027-03-20",
   "ret": "2027-03-27",
-  "checked_at": "2026-12-01T09:51:19+08:00",
+  "checked_at": "2026-12-02T06:32:45+08:00",
   "status": "ok",
-  "fare": 9737,
+  "fare": 9732,
   "bag_add": 2000,
-  "total": 11737,
+  "total": 11732,
   "airlines": [
    "Jin Air"
   ],
@@ -836,7 +836,7 @@
   "duration_min": 160,
   "url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDMtMjAoAGoFEgNSTVFyBRIDSUNOGhwSCjIwMjctMDMtMjcoAGoFEgNJQ05yBRIDUk1RQgEBSAGIAQGYAQE=&hl=zh-TW&curr=TWD",
   "options": 1,
-  "direct_total": 11737,
+  "direct_total": 11732,
   "direct_airlines": [
    "Jin Air"
   ],
@@ -1379,11 +1379,11 @@
   "destination": "ICN",
   "depart": "2027-03-21",
   "ret": "2027-03-27",
-  "checked_at": "2026-12-01T09:51:19+08:00",
+  "checked_at": "2026-12-02T06:32:45+08:00",
   "status": "ok",
-  "fare": 9737,
+  "fare": 9732,
   "bag_add": 2000,
-  "total": 11737,
+  "total": 11732,
   "airlines": [
    "Jin Air"
   ],
@@ -1392,7 +1392,7 @@
   "duration_min": 160,
   "url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDMtMjEoAGoFEgNSTVFyBRIDSUNOGhwSCjIwMjctMDMtMjcoAGoFEgNJQ05yBRIDUk1RQgEBSAGIAQGYAQE=&hl=zh-TW&curr=TWD",
   "options": 1,
-  "direct_total": 11737,
+  "direct_total": 11732,
   "direct_airlines": [
    "Jin Air"
   ],
