@@ -1,6 +1,6 @@
 # ✈️ FlightSeeker 機票監控
 
-> 最後執行：2026-11-30 22:54（台北時間）　本次查詢 3 組：成功 0、查無航班 0、錯誤 3
+> 最後執行：2026-12-01 09:09（台北時間）　本次查詢 3 組：成功 1、查無航班 0、錯誤 2
 >
 > 搜尋條件版本：2026-11-30 11:00 修改的 routes.yaml（[312dd04](https://github.com/zzz756424-byte/Sean/commit/312dd048951faa408086c8aee4e1063fd33e5272) Update flight route configurations for Seoul and Okinawa）
 
@@ -22,9 +22,9 @@ RMQ → ICN，2027/03/20–2027/03/27，7/8 天，限直飛，低於自動低價
 
 | 去 → 回 | 機場 | 航空公司 | 轉機 | 去程時間 | 票價 | 行李 | 估算總價 | 直飛最低 | 更新 | 連結 |
 |---|---|---|---|---|---:|---:|---:|---:|---|---|
-| 3/20(六) → 3/26(五) | RMQ→ICN | Jin Air | 直飛 | 11:00→14:40 | 9,730 | +2,000 | 11,730 | 同左 | 11/30 22:54 | [查看](https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDMtMjAoAGoFEgNSTVFyBRIDSUNOGhwSCjIwMjctMDMtMjYoAGoFEgNJQ05yBRIDUk1RQgEBSAGIAQGYAQE=&hl=zh-TW&curr=TWD) |
-| 3/20(六) → 3/27(六) | RMQ→ICN | Jin Air | 直飛 | 11:00→14:40 | 9,730 | +2,000 | 11,730 | 同左 | 11/30 22:54 | [查看](https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDMtMjAoAGoFEgNSTVFyBRIDSUNOGhwSCjIwMjctMDMtMjcoAGoFEgNJQ05yBRIDUk1RQgEBSAGIAQGYAQE=&hl=zh-TW&curr=TWD) |
-| 3/21(日) → 3/27(六) | RMQ→ICN | Jin Air | 直飛 | 11:00→14:40 | 9,730 | +2,000 | 11,730 | 同左 | 11/30 22:54 | [查看](https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDMtMjEoAGoFEgNSTVFyBRIDSUNOGhwSCjIwMjctMDMtMjcoAGoFEgNJQ05yBRIDUk1RQgEBSAGIAQGYAQE=&hl=zh-TW&curr=TWD) |
+| 3/20(六) → 3/27(六) | RMQ→ICN | Jin Air | 直飛 | 11:00→14:40 | 9,730 | +2,000 | 11,730 | 同左 | 12/1 09:09 | [查看](https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDMtMjAoAGoFEgNSTVFyBRIDSUNOGhwSCjIwMjctMDMtMjcoAGoFEgNJQ05yBRIDUk1RQgEBSAGIAQGYAQE=&hl=zh-TW&curr=TWD) |
+| 3/21(日) → 3/27(六) | RMQ→ICN | Jin Air | 直飛 | 11:00→14:40 | 9,730 | +2,000 | 11,730 | 同左 | 12/1 09:09 | [查看](https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDMtMjEoAGoFEgNSTVFyBRIDSUNOGhwSCjIwMjctMDMtMjcoAGoFEgNJQ05yBRIDUk1RQgEBSAGIAQGYAQE=&hl=zh-TW&curr=TWD) |
+| 3/20(六) → 3/26(五) | RMQ→ICN | Jin Air | 直飛 | 11:00→14:40 | 9,737 | +2,000 | 11,737 | 同左 | 12/1 09:09 | [查看](https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDMtMjAoAGoFEgNSTVFyBRIDSUNOGhwSCjIwMjctMDMtMjYoAGoFEgNJQ05yBRIDUk1RQgEBSAGIAQGYAQE=&hl=zh-TW&curr=TWD) |
 
 ---
 
