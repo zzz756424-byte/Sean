@@ -8,17 +8,26 @@ from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 
+PRIMARY_HOURS = (8, 12, 16, 20)
+
+
 def slot_bounds(created_at, cron):
     taipei = ZoneInfo("Asia/Taipei")
     created = dt.datetime.fromisoformat(created_at).astimezone(taipei)
     minute, hours, *_ = cron.split()
-    hours = [int(hour) for hour in hours.split(",")]
-    triggers = [date.replace(hour=hour, minute=int(minute), second=0, microsecond=0)
-                for date in (created - dt.timedelta(days=1), created) for hour in hours]
-    start = max(trigger for trigger in triggers if trigger <= created).replace(minute=10)
-    next_hour = next((hour for hour in hours if hour > start.hour), None)
-    end = (start + dt.timedelta(days=1)).replace(hour=hours[0]) if next_hour is None else start.replace(hour=next_hour)
-    return start, end
+    trigger_hours = {int(hour) for hour in hours.split(",")}
+    slots = [date.replace(hour=hour, minute=10, second=0, microsecond=0)
+             for date in (created - dt.timedelta(days=1), created) for hour in PRIMARY_HOURS]
+    candidates = []
+    for start in slots:
+        for offset in (0, 20, 40, 60):
+            trigger = start + dt.timedelta(minutes=offset)
+            if trigger.hour in trigger_hours and trigger.minute == int(minute) and trigger <= created:
+                candidates.append((trigger, start))
+    if not candidates:
+        raise ValueError(f"Unexpected FlightSeeker schedule: {cron}")
+    _, start = max(candidates)
+    return start, start + dt.timedelta(minutes=80)
 
 
 def api(path, **params):
@@ -50,13 +59,16 @@ def main():
     actions = f"repos/{os.environ['GITHUB_REPOSITORY']}/actions"
     current = api(f"{actions}/runs/{os.environ['GITHUB_RUN_ID']}")
     start, end = slot_bounds(current["created_at"], os.environ["FLIGHTSEEKER_CRON"])
-    prior = existing_search(actions, current, start, end)
-    if prior is None:
-        print(f"No search recorded for {start:%Y-%m-%d %H:%M %Z}. Running flight search.")
+    if dt.datetime.now(dt.UTC) >= end:
+        print(f"Catch-up window closed for {start:%Y-%m-%d %H:%M %Z}.")
     else:
+        prior = existing_search(actions, current, start, end)
+        if prior is None:
+            print(f"No search recorded for {start:%Y-%m-%d %H:%M %Z}. Running flight search.")
+            return
         print(f"Search already ran for {start:%Y-%m-%d %H:%M %Z} in run {prior}.")
-        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-            output.write("skip=true\n")
+    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+        output.write("skip=true\n")
 
 
 if __name__ == "__main__":

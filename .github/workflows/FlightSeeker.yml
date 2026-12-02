@@ -4,7 +4,11 @@ on:
   schedule:
     - cron: "10 8,12,16,20 * * *"
       timezone: "Asia/Taipei"
-    - cron: "40 8,12,16,20 * * *"
+    - cron: "30 8,12,16,20 * * *"
+      timezone: "Asia/Taipei"
+    - cron: "50 8,12,16,20 * * *"
+      timezone: "Asia/Taipei"
+    - cron: "10 9,13,17,21 * * *"
       timezone: "Asia/Taipei"
   workflow_dispatch:
     inputs:
