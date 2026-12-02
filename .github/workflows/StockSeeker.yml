@@ -2,7 +2,7 @@ name: StockSeeker
 
 on:
   schedule:
-    - cron: "30 8 * * *"
+    - cron: "30 8 * * 1-5"
       timezone: "Asia/Taipei"
   workflow_dispatch:
     inputs:
